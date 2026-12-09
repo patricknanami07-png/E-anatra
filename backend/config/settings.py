@@ -138,6 +138,8 @@ CACHES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+# E-mail unique sans tenir compte de la casse : garanti par la contrainte uniq_user_email_ci (UniqueConstraint(Lower("email"))).
+SILENCED_SYSTEM_CHECKS = ["auth.E003"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_PASSWORD_VALIDATORS = [
