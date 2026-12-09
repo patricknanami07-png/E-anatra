@@ -1,0 +1,9 @@
+.git
+.github
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/db.sqlite3
+.env
+backups
+frontend/dist

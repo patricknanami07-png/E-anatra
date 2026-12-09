@@ -1,0 +1,90 @@
+# Pour activer le HTTPS : remplacez nginx/conf.d/default.conf par ce fichier
+# (en remplaçant votre-domaine.com), décommentez le volume /etc/letsencrypt
+# dans docker-compose.yml, mettez DJANGO_HTTPS=1 dans .env puis redémarrez.
+
+upstream backend {
+    server backend:8000;
+}
+
+server {
+    listen 80;
+    server_name votre-domaine.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name votre-domaine.com;
+    server_tokens off;
+    client_max_body_size 600m;
+
+    ssl_certificate /etc/letsencrypt/live/votre-domaine.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/votre-domaine.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+
+    location /static/ {
+        alias /var/www/static/;
+        expires 7d;
+    }
+
+    location /media/avatars/ {
+        alias /var/www/media/avatars/;
+        expires 1d;
+    }
+
+    location /media/site/ {
+        alias /var/www/media/site/;
+        expires 1d;
+    }
+
+    location /media/payment_methods/ {
+        alias /var/www/media/payment_methods/;
+        expires 1d;
+    }
+
+    location /media/courses/covers/ {
+        alias /var/www/media/courses/covers/;
+        expires 1d;
+    }
+
+    # Fichiers pédagogiques privés : accessibles uniquement via une redirection interne du backend (X-Accel-Redirect).
+    location /protected/ {
+        internal;
+        alias /var/www/private/;
+    }
+
+    location /api/ {
+        proxy_pass http://backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
+
+    location /admin/ {
+        proxy_pass http://backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
+
+    # Site React : toute autre adresse renvoie l'application (le routeur du navigateur fait le reste)
+    location / {
+        root /usr/share/nginx/html;
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+
+    location /assets/ {
+        root /usr/share/nginx/html;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+}

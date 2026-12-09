@@ -1,0 +1,162 @@
+import django.db.models.deletion
+import django.utils.timezone
+from django.conf import settings
+from django.db import migrations, models
+
+import courses.storage
+import learning.models
+
+
+class Migration(migrations.Migration):
+    initial = True
+
+    dependencies = [
+        ("courses", "0001_initial"),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+    ]
+
+    operations = [
+        migrations.CreateModel(name="LessonProgress", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("first_viewed_at", models.DateTimeField(auto_now_add=True)),
+            ("last_viewed_at", models.DateTimeField(default=django.utils.timezone.now)),
+            ("completed_at", models.DateTimeField(blank=True, null=True)),
+            ("lesson", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="progress", to="courses.lesson")),
+            ("user", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="lesson_progress", to=settings.AUTH_USER_MODEL)),
+        ]),
+        migrations.CreateModel(name="CourseCompletion", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("completed_at", models.DateTimeField(auto_now_add=True)),
+            ("course", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="completions", to="courses.course")),
+            ("user", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="course_completions", to=settings.AUTH_USER_MODEL)),
+        ]),
+        migrations.CreateModel(name="Assessment", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("kind", models.CharField(choices=[("QUIZ", "Quiz"), ("EXERCISE", "Exercice"), ("EXAM", "Examen")], default="QUIZ", max_length=10)),
+            ("title", models.CharField(max_length=200)),
+            ("instructions", models.TextField(blank=True)),
+            ("time_limit_minutes", models.PositiveIntegerField(blank=True, null=True)),
+            ("pass_score", models.PositiveSmallIntegerField(default=70)),
+            ("max_attempts", models.PositiveSmallIntegerField(blank=True, null=True)),
+            ("retake_delay_hours", models.PositiveIntegerField(default=0)),
+            ("is_required", models.BooleanField(default=False)),
+            ("is_published", models.BooleanField(default=False)),
+            ("is_free", models.BooleanField(default=False)),
+            ("correction_policy", models.CharField(choices=[("NONE", "Jamais"), ("AFTER_SUBMIT", "Dès la correction"), ("AFTER_PASS", "Seulement après réussite")], default="AFTER_SUBMIT", max_length=15)),
+            ("order", models.PositiveIntegerField(default=0)),
+            ("created_at", models.DateTimeField(auto_now_add=True)),
+            ("course", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="assessments", to="courses.course")),
+            ("module", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name="assessments", to="courses.module")),
+        ], options={"ordering": ["order", "id"]}),
+        migrations.CreateModel(name="Question", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("kind", models.CharField(choices=[("SINGLE", "Choix unique"), ("MULTIPLE", "Choix multiples"), ("TEXT", "Réponse courte"), ("OPEN", "Réponse rédigée"), ("FILE", "Envoi de fichier")], default="SINGLE", max_length=10)),
+            ("prompt", models.TextField()),
+            ("points", models.PositiveSmallIntegerField(default=1)),
+            ("order", models.PositiveIntegerField(default=0)),
+            ("explanation", models.TextField(blank=True)),
+            ("accepted_answers", models.JSONField(blank=True, default=list)),
+            ("assessment", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="questions", to="learning.assessment")),
+        ], options={"ordering": ["order", "id"]}),
+        migrations.CreateModel(name="Choice", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("text", models.CharField(max_length=500)),
+            ("is_correct", models.BooleanField(default=False)),
+            ("order", models.PositiveIntegerField(default=0)),
+            ("question", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="choices", to="learning.question")),
+        ], options={"ordering": ["order", "id"]}),
+        migrations.CreateModel(name="Attempt", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("number", models.PositiveSmallIntegerField(default=1)),
+            ("status", models.CharField(choices=[("IN_PROGRESS", "En cours"), ("SUBMITTED", "En attente de correction"), ("GRADED", "Corrigée")], db_index=True, default="IN_PROGRESS", max_length=12)),
+            ("started_at", models.DateTimeField(auto_now_add=True)),
+            ("deadline", models.DateTimeField(blank=True, null=True)),
+            ("submitted_at", models.DateTimeField(blank=True, null=True)),
+            ("total_points", models.DecimalField(decimal_places=2, default=0, max_digits=8)),
+            ("score", models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
+            ("score_percent", models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
+            ("passed", models.BooleanField(blank=True, null=True)),
+            ("graded_at", models.DateTimeField(blank=True, null=True)),
+            ("feedback", models.TextField(blank=True)),
+            ("assessment", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="attempts", to="learning.assessment")),
+            ("graded_by", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="+", to=settings.AUTH_USER_MODEL)),
+            ("user", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="attempts", to=settings.AUTH_USER_MODEL)),
+        ], options={"ordering": ["-started_at", "-id"]}),
+        migrations.CreateModel(name="Answer", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("text", models.TextField(blank=True)),
+            ("file", models.FileField(blank=True, max_length=255, storage=courses.storage.get_private_storage, upload_to=learning.models.answer_upload_path)),
+            ("original_name", models.CharField(blank=True, max_length=255)),
+            ("points", models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True)),
+            ("is_correct", models.BooleanField(blank=True, null=True)),
+            ("feedback", models.TextField(blank=True)),
+            ("updated_at", models.DateTimeField(auto_now=True)),
+            ("attempt", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="answers", to="learning.attempt")),
+            ("question", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="answers", to="learning.question")),
+            ("selected_choices", models.ManyToManyField(blank=True, related_name="+", to="learning.choice")),
+        ]),
+        migrations.CreateModel(name="XPEvent", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("amount", models.IntegerField()),
+            ("reason", models.CharField(max_length=20)),
+            ("ref_type", models.CharField(blank=True, max_length=30)),
+            ("ref_id", models.PositiveBigIntegerField(default=0)),
+            ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+            ("user", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="xp_events", to=settings.AUTH_USER_MODEL)),
+        ]),
+        migrations.CreateModel(name="UserStats", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("total_xp", models.PositiveIntegerField(default=0)),
+            ("level", models.PositiveSmallIntegerField(default=1)),
+            ("user", models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name="stats", to=settings.AUTH_USER_MODEL)),
+        ]),
+        migrations.CreateModel(name="Badge", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("code", models.CharField(max_length=40, unique=True)),
+            ("name", models.CharField(max_length=120)),
+            ("description", models.CharField(blank=True, max_length=255)),
+            ("icon", models.CharField(blank=True, max_length=50)),
+            ("xp_reward", models.PositiveIntegerField(default=0)),
+            ("is_active", models.BooleanField(default=True)),
+        ]),
+        migrations.CreateModel(name="UserBadge", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("awarded_at", models.DateTimeField(auto_now_add=True)),
+            ("badge", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="awards", to="learning.badge")),
+            ("user", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="badges", to=settings.AUTH_USER_MODEL)),
+        ]),
+        migrations.CreateModel(name="Challenge", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("title", models.CharField(max_length=160)),
+            ("description", models.TextField(blank=True)),
+            ("metric", models.CharField(choices=[("LESSONS_COMPLETED", "Leçons terminées"), ("ASSESSMENTS_PASSED", "Évaluations réussies"), ("XP_EARNED", "XP gagnés")], max_length=20)),
+            ("target", models.PositiveIntegerField()),
+            ("reward_xp", models.PositiveIntegerField(default=0)),
+            ("starts_at", models.DateTimeField()),
+            ("ends_at", models.DateTimeField()),
+            ("is_active", models.BooleanField(default=True)),
+        ], options={"ordering": ["-starts_at", "-id"]}),
+        migrations.CreateModel(name="Notification", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("kind", models.CharField(choices=[("GRADE", "Résultats"), ("ACHIEVEMENT", "Récompenses"), ("COURSE", "Formations"), ("ADMIN", "Administration")], max_length=15)),
+            ("title", models.CharField(max_length=200)),
+            ("message", models.TextField(blank=True)),
+            ("link", models.CharField(blank=True, max_length=255)),
+            ("is_read", models.BooleanField(default=False)),
+            ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+            ("user", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="notifications", to=settings.AUTH_USER_MODEL)),
+        ], options={"ordering": ["-created_at", "-id"]}),
+        migrations.CreateModel(name="NotificationSettings", fields=[
+            ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+            ("notify_grades", models.BooleanField(default=True)),
+            ("notify_achievements", models.BooleanField(default=True)),
+            ("notify_courses", models.BooleanField(default=True)),
+            ("user", models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name="notification_settings", to=settings.AUTH_USER_MODEL)),
+        ]),
+        migrations.AddConstraint(model_name="lessonprogress", constraint=models.UniqueConstraint(fields=("user", "lesson"), name="uniq_lesson_progress")),
+        migrations.AddConstraint(model_name="coursecompletion", constraint=models.UniqueConstraint(fields=("user", "course"), name="uniq_course_completion")),
+        migrations.AddConstraint(model_name="attempt", constraint=models.UniqueConstraint(fields=("assessment", "user", "number"), name="uniq_attempt_number")),
+        migrations.AddConstraint(model_name="answer", constraint=models.UniqueConstraint(fields=("attempt", "question"), name="uniq_answer_per_question")),
+        migrations.AddConstraint(model_name="xpevent", constraint=models.UniqueConstraint(fields=("user", "reason", "ref_type", "ref_id"), name="uniq_xp_event")),
+        migrations.AddConstraint(model_name="userbadge", constraint=models.UniqueConstraint(fields=("user", "badge"), name="uniq_user_badge")),
+    ]

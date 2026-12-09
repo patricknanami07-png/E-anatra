@@ -1,0 +1,10 @@
+.env
+backups/*
+!backups/.gitkeep
+__pycache__/
+*.pyc
+db.sqlite3
+backend/media/
+backend/private_media/
+backend/staticfiles/
+node_modules/

@@ -1,0 +1,52 @@
+# Blueprint Render : un seul service (site + API). Base de données : Neon (PostgreSQL gratuit), région Francfort.
+services:
+  - type: web
+    name: academie
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: frankfurt          # la plus proche de Madagascar parmi les régions Render (Europe)
+    plan: free                 # passer à "starter" pour supprimer l'endormissement et ajouter un disque
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_HTTPS
+        value: "1"
+      - key: SERVE_FRONTEND
+        value: "1"
+      - key: SERVE_MEDIA
+        value: "1"
+      - key: USE_X_ACCEL
+        value: "0"
+      - key: GUNICORN_WORKERS
+        value: "1"
+      - key: GUNICORN_THREADS
+        value: "4"
+      - key: TRUST_PROXY_HEADERS
+        value: "1"
+      - key: NUM_PROXIES
+        value: "1"
+      - key: DB_POOLED
+        value: "1"
+      - key: ACADEMY_NAME
+        value: "Académie"
+      - key: DATABASE_URL            # à copier depuis Neon (chaîne « pooled »)
+        sync: false
+      - key: DJANGO_SUPERADMIN_EMAIL
+        sync: false
+      - key: DJANGO_SUPERADMIN_PASSWORD
+        sync: false
+      - key: EMAIL_BACKEND           # laisser vide = e-mails affichés dans les logs ; voir README pour Brevo/Gmail
+        value: django.core.mail.backends.console.EmailBackend
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
