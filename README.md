@@ -2,11 +2,11 @@
 
 Site web (React) + API (Django) + base PostgreSQL. **Tout est dans ce dépôt.**
 
-## 🚀 Mettre en ligne en 15 minutes (Render + Neon, région Francfort)
+## 🚀 Mettre en ligne en 15 minutes (Render + Neon, région Singapour)
 
 1. **GitHub** : créez un dépôt et envoyez-y tout ce dossier (`git init && git add . && git commit -m "Académie" && git push`). L'onglet *Actions* lance automatiquement les tests.
-2. **Neon** (base de données gratuite) : créez un projet sur neon.tech, région **Europe (Francfort)**, puis copiez la chaîne de connexion **« Pooled »** (elle commence par `postgresql://…`).
-3. **Render** : *New → Blueprint*, choisissez votre dépôt (Render lit `render.yaml`, région Francfort). Renseignez :
+2. **Neon** (base de données gratuite) : créez un projet sur neon.tech, région **Asie-Pacifique (Singapour)**, puis copiez la chaîne de connexion **« Pooled »** (elle commence par `postgresql://…`).
+3. **Render** : *New → Blueprint*, choisissez votre dépôt (Render lit `render.yaml`, région Singapour). Renseignez :
    - `DATABASE_URL` = la chaîne Neon,
    - `DJANGO_SUPERADMIN_EMAIL` et `DJANGO_SUPERADMIN_PASSWORD` (10 caractères minimum) = votre compte Super administrateur.
 4. Attendez la fin du déploiement (5 à 10 min la première fois) : le site s'ouvre sur `https://academie-xxxx.onrender.com`.

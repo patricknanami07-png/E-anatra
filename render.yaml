@@ -1,11 +1,11 @@
-# Blueprint Render : un seul service (site + API). Base de données : Neon (PostgreSQL gratuit), région Francfort.
+# Blueprint Render : un seul service (site + API). Base de données : Neon (PostgreSQL gratuit), région Singapour.
 services:
   - type: web
     name: academie
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    region: frankfurt          # la plus proche de Madagascar parmi les régions Render (Europe)
+    region: singapore          # la plus proche de Madagascar parmi les régions Render
     plan: free                 # passer à "starter" pour supprimer l'endormissement et ajouter un disque
     healthCheckPath: /api/health/
     autoDeploy: true
