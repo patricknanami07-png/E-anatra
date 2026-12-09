@@ -7,6 +7,7 @@ python manage.py ensure_superadmin
 python manage.py seed_schools
 python manage.py seed_badges
 python manage.py seed_community
+[ "${SEED_DEMO_COURSES:-0}" = "1" ] && python manage.py seed_demo_courses || true
 # 1 processus + threads : peu de mémoire (offres 512 Mo). Augmentez GUNICORN_WORKERS sur un serveur plus gros.
 exec gunicorn config.wsgi:application \
   --bind 0.0.0.0:${PORT:-8000} \
