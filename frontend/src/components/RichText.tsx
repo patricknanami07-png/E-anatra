@@ -13,6 +13,15 @@ export default function RichText({ text, className = "" }: { text: string; class
     <div className={`space-y-4 leading-relaxed text-slate-700 ${className}`}>
       {blocks.map((block, index) => {
         const lines = block.split("\n");
+        // Image : uniquement les illustrations du site (/illustrations/xxx.svg), jamais d'adresse externe.
+        const image = block.match(/^!\[([^\]]*)\]\((\/illustrations\/[a-z0-9._-]+\.svg)\)$/i);
+        if (image) {
+          return (
+            <figure key={index} className="overflow-hidden rounded-2xl">
+              <img src={image[2]} alt={image[1]} loading="lazy" className="h-auto w-full" />
+            </figure>
+          );
+        }
         if (/^#{1,3}\s/.test(block)) {
           const level = block.match(/^#+/)![0].length;
           const content = block.replace(/^#{1,3}\s+/, "");
