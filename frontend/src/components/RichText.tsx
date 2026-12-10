@@ -13,6 +13,17 @@ export default function RichText({ text, className = "" }: { text: string; class
     <div className={`space-y-4 leading-relaxed text-slate-700 ${className}`}>
       {blocks.map((block, index) => {
         const lines = block.split("\n");
+        // Vidéo : uniquement les vidéos du site, au format [[video:/v/xxx.mp4|/illustrations/xxx.svg]].
+        const video = block.match(/^\[\[video:(\/v\/[a-z0-9-]+\.mp4)\|(\/illustrations\/[a-z0-9._-]+\.svg)\]\]$/i);
+        if (video) {
+          return (
+            <figure key={index} className="overflow-hidden rounded-2xl bg-slate-900">
+              <video src={video[1]} poster={video[2]} controls playsInline preload="metadata" className="h-auto w-full">
+                Votre navigateur ne peut pas lire cette vidéo.
+              </video>
+            </figure>
+          );
+        }
         // Image : uniquement les illustrations du site (/illustrations/xxx.svg), jamais d'adresse externe.
         const image = block.match(/^!\[([^\]]*)\]\((\/illustrations\/[a-z0-9._-]+\.svg)\)$/i);
         if (image) {
